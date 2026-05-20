@@ -197,16 +197,13 @@ html, body {
   height: var(--cell-h);
   left: 0;
   top: 0;
+  background: #000;
+  border: 2px solid #1a1a1a;
+  border-radius: 10px;
+  box-sizing: border-box;
+  box-shadow: inset 0 0 0 1px #222;
   transition: transform var(--anim-ms) ease-out;
   pointer-events: none;
-}
-
-.empty-slot img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  image-rendering: pixelated;
-  image-rendering: crisp-edges;
 }
 
 .selection-overlay {
@@ -242,26 +239,33 @@ html, body {
   height: 100%;
 }
 
-.tile-inner img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  image-rendering: pixelated;
-  image-rendering: crisp-edges;
-  pointer-events: none;
+.tile-chip {
+  background: var(--cream);
+  border: 3px solid #1a1a1a;
+  border-radius: 12px;
+  box-sizing: border-box;
+  box-shadow:
+    inset 0 -2px 0 rgba(0, 0, 0, 0.12),
+    0 1px 0 rgba(255, 255, 255, 0.35);
 }
 
-.tile-inner .tile-bg {
+.tile-chip.tile-zero {
+  background: #e6dcc8;
+}
+
+.tile-ts-letter {
   position: absolute;
   inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: fill;
-}
-
-.tile-inner > img:not(.tile-bg) {
-  position: relative;
-  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: "Courier New", "Consolas", "Arial Black", sans-serif;
+  font-size: min(42px, calc(var(--cell-h) * 0.78));
+  font-weight: 900;
+  color: #000;
+  line-height: 1;
+  pointer-events: none;
+  user-select: none;
 }
 
 .tile-num {
@@ -274,9 +278,9 @@ html, body {
   font-weight: 900;
   color: #000;
   line-height: 1;
-  z-index: 2;
   pointer-events: none;
   letter-spacing: -0.05em;
+  user-select: none;
 }
 
 .tile-pinned {

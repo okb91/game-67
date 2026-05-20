@@ -2,9 +2,6 @@
  * 67 — выделение, стрелки, стены, раунды с нарастающей сложностью.
  */
 
-const DIGITS = "assets/tiles/digits";
-const TILE_EMPTY = `${DIGITS}/0.png`;
-const TILE_GREEN = `${DIGITS}/green.png`;
 const TARGET = 67;
 
 let ROWS = 9;
@@ -21,7 +18,8 @@ let startEmptyR = 6;
 let startEmptyC = 2;
 let selR = null;
 let selC = null;
-let score = 0;
+/** Сумма значений сложенных вручную пар (a+b) за серию до проигрыша */
+let mergeScore = 0;
 let round = 1;
 /** Шаги за текущую серию (с «Новая игра» или после проигрыша до следующего проигрыша) */
 let sessionSteps = 0;
@@ -99,7 +97,7 @@ function isMovable(t) {
   return t && t.kind !== "ts";
 }
 
-/** Любая клетка без фишки — пустое место (green.png), их может быть несколько. */
+/** Любая клетка без фишки — пустое место (чёрное поле), их может быть несколько. */
 function isHole(r, c) {
   return inBounds(r, c) && grid[r][c] === null;
 }
@@ -145,25 +143,27 @@ function fontSizeFor(v) {
 
 function fillTileInner(inner, t) {
   inner.innerHTML = "";
+  inner.className = "tile-inner tile-chip";
+
   if (t.kind === "ts") {
-    const img = document.createElement("img");
-    img.src = `${DIGITS}/ts.png`;
-    img.alt = "Ц";
-    inner.appendChild(img);
+    inner.classList.add("tile-ts");
+    const label = document.createElement("span");
+    label.className = "tile-ts-letter";
+    label.textContent = "Ц";
+    inner.appendChild(label);
     return;
   }
-  const bg = document.createElement("img");
-  bg.className = "tile-bg";
-  bg.src = TILE_EMPTY;
-  bg.alt = "";
-  inner.appendChild(bg);
-  if (t.kind === "n") {
-    const label = document.createElement("span");
-    label.className = "tile-num";
-    label.textContent = String(t.v);
-    label.style.fontSize = fontSizeFor(t.v);
-    inner.appendChild(label);
+
+  if (t.kind === "zero") {
+    inner.classList.add("tile-zero");
+    return;
   }
+
+  const label = document.createElement("span");
+  label.className = "tile-num";
+  label.textContent = String(t.v);
+  label.style.fontSize = fontSizeFor(t.v);
+  inner.appendChild(label);
 }
 
 /** Складываются только фишки с числом; не пустые (kind zero) и не Ц. */
@@ -321,10 +321,6 @@ function renderEmptySlots() {
       if (grid[r][c] !== null) continue;
       const slot = document.createElement("div");
       slot.className = "empty-slot";
-      const img = document.createElement("img");
-      img.src = TILE_GREEN;
-      img.alt = "";
-      slot.appendChild(img);
       const p = posPx(r, c);
       slot.style.transform = `translate(${p.x}px, ${p.y}px)`;
       emptySlotsEl.appendChild(slot);
@@ -536,7 +532,7 @@ function applyAdjacentMerge(selR, selC, dir) {
   grid[nr][nc] = { id: keepId, kind: "n", v: sum, merged: true };
   grid[selR][selC] = null;
   const spawnId = fillAfterMerge(selR, selC);
-  score += sum;
+  recordMergeScore(a.v, b.v);
   return { selR: nr, selC: nc, spawnId };
 }
 
@@ -555,8 +551,16 @@ function applyMergeThroughHole(selR, selC, dir) {
   grid[pr][pc] = { id: keepId, kind: "n", v: sum, merged: true };
   grid[selR][selC] = null;
   const spawnId = fillAfterMerge(selR, selC);
-  score += sum;
+  recordMergeScore(a.v, b.v);
   return { selR: pr, selC: pc, spawnId };
+}
+
+function recordMergeScore(va, vb) {
+  mergeScore += va + vb;
+  if (mergeScore > best) {
+    best = mergeScore;
+    localStorage.setItem("best67", String(best));
+  }
 }
 
 function applyMoveToHole(selR, selC, dir) {
@@ -585,7 +589,7 @@ function resolveArrow(dir) {
   const sc = selC;
 
   // Один ход = одно действие. Сначала соседнее слияние, затем шаг на пусто,
-  // и только потом слияние через пусто (иначе шаг на green.png сразу «съедался» merge-through-hole).
+  // и только потом слияние через пусто (иначе шаг на пустую клетку сразу «съедался» merge-through-hole).
   if (canMergeAdjacent(sr, sc, dir)) {
     const res = applyAdjacentMerge(sr, sc, dir);
     if (!res) return { ok: false };
@@ -643,7 +647,7 @@ function setMessage(text, type = "") {
 }
 
 function updateHud() {
-  scoreEl.textContent = String(score);
+  scoreEl.textContent = String(mergeScore);
   bestEl.textContent = String(best);
   if (roundEl) roundEl.textContent = String(round);
   if (stepsEl) stepsEl.textContent = String(sessionSteps);
@@ -671,15 +675,21 @@ function saveLeaderboard(list) {
   localStorage.setItem(LEADERBOARD_KEY, JSON.stringify(list.slice(0, LEADERBOARD_MAX)));
 }
 
-function addLeaderboardEntry(name, maxRound, steps) {
+function addLeaderboardEntry(name, maxRound, steps, totalMerged) {
   const list = loadLeaderboard();
   list.push({
     name: (name || "").trim().slice(0, 20) || "Игрок",
     maxRound,
     steps,
+    mergeScore: totalMerged,
     at: Date.now(),
   });
-  list.sort((a, b) => b.maxRound - a.maxRound || a.steps - b.steps);
+  list.sort(
+    (a, b) =>
+      b.maxRound - a.maxRound ||
+      (b.mergeScore || 0) - (a.mergeScore || 0) ||
+      a.steps - b.steps
+  );
   saveLeaderboard(list);
   renderLeaderboard();
 }
@@ -689,13 +699,13 @@ function renderLeaderboard() {
   const list = loadLeaderboard();
   if (!list.length) {
     leaderboardBodyEl.innerHTML =
-      '<tr><td colspan="4" class="leaderboard-empty">Пока пусто — сыграйте до проигрыша</td></tr>';
+      '<tr><td colspan="5" class="leaderboard-empty">Пока пусто — сыграйте до проигрыша</td></tr>';
     return;
   }
   leaderboardBodyEl.innerHTML = list
     .map(
       (e, i) =>
-        `<tr><td>${i + 1}</td><td>${escapeHtml(e.name)}</td><td>${e.maxRound}</td><td>${e.steps}</td></tr>`
+        `<tr><td>${i + 1}</td><td>${escapeHtml(e.name)}</td><td>${e.maxRound}</td><td>${e.mergeScore ?? 0}</td><td>${e.steps}</td></tr>`
     )
     .join("");
 }
@@ -819,13 +829,14 @@ function showGameOverDialog(title, subtitle) {
   removeAllSelectionOverlays();
   const maxRound = round;
   const steps = sessionSteps;
+  const savedMergeScore = mergeScore;
   const ov = document.createElement("div");
   ov.className = "win-overlay loss-overlay";
   ov.innerHTML = `
     <div class="win-box loss-box">
       <div class="loss-title">${escapeHtml(title)}</div>
       <small>${escapeHtml(subtitle)}</small>
-      <p class="loss-stats">Раунд ${maxRound} · шагов ${steps}</p>
+      <p class="loss-stats">Раунд ${maxRound} · сложено ${savedMergeScore} · шагов ${steps}</p>
       <label class="loss-name-label">
         Ваше имя
         <input type="text" id="lossNameInput" maxlength="20" placeholder="Введите имя" autocomplete="nickname" />
@@ -837,7 +848,7 @@ function showGameOverDialog(title, subtitle) {
   const btn = ov.querySelector("#lossSubmitBtn");
   input.focus();
   const submit = () => {
-    addLeaderboardEntry(input.value, maxRound, steps);
+    addLeaderboardEntry(input.value, maxRound, steps, savedMergeScore);
     ov.remove();
     continueAfterLoss();
   };
@@ -857,9 +868,10 @@ function showLossDialog() {
 function continueAfterLoss() {
   locked = false;
   sessionSteps = 0;
+  mergeScore = 0;
   clearBoardDom();
   startRound(true);
-  setMessage(`Снова раунд ${round}. Счёт сохранён.`);
+  setMessage(`Снова раунд ${round}. Сложено сброшено — новая серия до проигрыша.`);
   updateHud();
 }
 
@@ -923,10 +935,6 @@ async function doArrow(dir) {
 
   animating = true;
   sessionSteps += 1;
-  if (score > best) {
-    best = score;
-    localStorage.setItem("best67", String(best));
-  }
   updateHud();
   renderTiles(before, { spawnId: result.spawnId });
 
@@ -978,11 +986,11 @@ function clearBoardDom() {
   selC = null;
 }
 
-function startRound(keepScore) {
+function startRound(keepMergeScore) {
   selR = null;
   selC = null;
   locked = false;
-  if (!keepScore) score = 0;
+  if (!keepMergeScore) mergeScore = 0;
   setupRound(round);
   updateHud();
   buildGridDom();
@@ -1003,6 +1011,7 @@ function nextRound() {
 function newGame() {
   round = 1;
   sessionSteps = 0;
+  mergeScore = 0;
   clearBoardDom();
   startRound(false);
   updateHud();
