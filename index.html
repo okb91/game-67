@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>67</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app">
+    <div class="phone">
+      <header class="hud">
+        <div class="hud-box">
+          <span class="hud-label">Счёт</span>
+          <span class="hud-value hud-score" id="currentSum">0</span>
+        </div>
+        <div class="hud-target">
+          <span class="hud-label">Раунд</span>
+          <span class="hud-round-num" id="roundNum">1</span>
+          <span class="hud-label hud-label-goal">Цель</span>
+          <span class="hud-target-num" id="targetSum">67</span>
+        </div>
+        <div class="hud-box hud-box-right">
+          <span class="hud-label">Шаги</span>
+          <span class="hud-value" id="stepsNum">0</span>
+          <span class="hud-label">Лучший счёт</span>
+          <span class="hud-value" id="bestScore">0</span>
+        </div>
+      </header>
+
+      <div class="board-wrap">
+        <div id="board" class="board" tabindex="-1">
+          <div id="cellsBg" class="cells-bg"></div>
+          <div id="tilesLayer" class="tiles-layer"></div>
+        </div>
+      </div>
+
+      <div class="message" id="message"></div>
+
+      <footer class="controls">
+        <button type="button" id="btnReset">Новая игра</button>
+      </footer>
+
+      <div class="keys-hint">Клик — выделить. ↑ ↓ ← → — действие с выделенной фишкой</div>
+    </div>
+
+    <p class="help" id="hint"></p>
+
+    <section class="leaderboard-wrap">
+      <h2 class="leaderboard-title">Таблица лидеров</h2>
+      <table class="leaderboard-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Имя</th>
+            <th>Макс. раунд</th>
+            <th>Шаги</th>
+          </tr>
+        </thead>
+        <tbody id="leaderboardBody"></tbody>
+      </table>
+    </section>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
